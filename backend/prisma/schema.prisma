@@ -1,0 +1,147 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String    @id @default(cuid())
+  email               String    @unique
+  name                String?
+  image               String?
+  timezone            String    @default("UTC")
+  onboardingCompleted Boolean   @default(false)
+  fcmToken            String?   // For push notifications (optional)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  // Relations
+  contexts      Context[]
+  events        Event[]
+  bookingLinks  BookingLink[]
+  userTheme     UserTheme?
+  subscription  Subscription?
+
+  @@map("users")
+}
+
+model Context {
+  id                String   @id @default(cuid())
+  userId            String
+  name              String
+  description       String?
+  enabled           Boolean  @default(true)
+  visibility        String   @default("public") // "public" | "private"
+  availabilityRules Json     // { daysOfWeek: number[], timeRanges: { start: string, end: string }[] }
+  minNotice         Int?     // minutes
+  maxBookingsPerDay Int?
+  bufferBefore      Int?     // minutes
+  bufferAfter       Int?     // minutes
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Relations
+  user  User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  events Event[]
+
+  @@index([userId])
+  @@map("contexts")
+}
+
+model Event {
+  id          String   @id @default(cuid())
+  userId      String
+  contextId   String
+  title       String
+  startTime   DateTime
+  endTime     DateTime
+  notes       String?
+  bookerEmail String?
+  bookerName  String?
+  status      String   @default("pending") // "pending" | "confirmed" | "cancelled" | "rejected"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  context Context @relation(fields: [contextId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([contextId])
+  @@index([startTime])
+  @@map("events")
+}
+
+model BookingLink {
+  id           String   @id @default(cuid())
+  userId       String
+  slug         String   @unique
+  contexts     String[] // Array of context IDs
+  expiresAt    DateTime?
+  maxBookings  Int?
+  bookingCount Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([slug])
+  @@map("booking_links")
+}
+
+model Theme {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  price       Float?   // null for free themes
+  previewImage String?
+  themeData   Json     // { colors: {}, fonts: {}, layout: {} }
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  userThemes UserTheme[]
+
+  @@map("themes")
+}
+
+model UserTheme {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  themeId       String?
+  customizations Json?   // { profilePhoto: string, bio: string, accentColor: string }
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  theme Theme? @relation(fields: [themeId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("user_themes")
+}
+
+model Subscription {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  plan            String   // "free" | "pro" | "premium"
+  status          String   @default("active") // "active" | "cancelled" | "expired"
+  stripeCustomerId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("subscriptions")
+}
+

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Book a time">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Calendar App">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <title>Book a Time</title>
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Universal Link detection
+    function checkAppInstalled() {
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      const isAndroid = /Android/.test(navigator.userAgent);
+      
+      if (isIOS || isAndroid) {
+        // Try to open app
+        const currentUrl = window.location.href;
+        const appScheme = 'yourapp://' + currentUrl.split('/').slice(-2).join('/');
+        
+        // Try deep link
+        window.location.href = appScheme;
+        
+        // Fallback after timeout
+        setTimeout(() => {
+          // App didn't open, show "Open in App" button
+          showOpenInAppButton();
+        }, 1000);
+      }
+    }
+    
+    function showOpenInAppButton() {
+      const button = document.createElement('button');
+      button.textContent = 'Open in App';
+      button.style.cssText = 'position:fixed;bottom:20px;right:20px;padding:12px 24px;background:#007AFF;color:white;border:none;border-radius:8px;cursor:pointer;z-index:9999;';
+      button.onclick = () => {
+        const currentUrl = window.location.href;
+        const appScheme = 'yourapp://' + currentUrl.split('/').slice(-2).join('/');
+        window.location.href = appScheme;
+      };
+      document.body.appendChild(button);
+    }
+    
+    // Run on page load
+    window.addEventListener('load', checkAppInstalled);
+  </script>
+</head>
+<body>
+  <script>
+    var serviceWorkerVersion = null;
+    var scriptLoaded = false;
+    function loadMainDartJs() {
+      if (scriptLoaded) {
+        return;
+      }
+      scriptLoaded = true;
+      var scriptTag = document.createElement('script');
+      scriptTag.src = 'main.dart.js';
+      scriptTag.type = 'application/javascript';
+      document.body.append(scriptTag);
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('flutter_service_worker.js?v=' + serviceWorkerVersion).then(function (reg) {
+          function updateFound() {
+            reg.update();
+            window.addEventListener('controllerchange', function () {
+              window.location.reload();
+            });
+          }
+          reg.addEventListener('updatefound', updateFound);
+        });
+        loadMainDartJs();
+      });
+    } else {
+      loadMainDartJs();
+    }
+  </script>
+</body>
+</html>
+

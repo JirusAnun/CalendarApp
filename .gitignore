@@ -1,0 +1,11 @@
+# Global ignores
+.DS_Store
+.idea/
+.vscode/
+*.log
+
+# Node
+node_modules/
+
+# Flutter
+.dart_tool/
